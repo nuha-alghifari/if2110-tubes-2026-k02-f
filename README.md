@@ -78,10 +78,10 @@ Folder `build/` dan `bin/` dibuat otomatis saat kompilasi dan tidak masuk Git.
 
 | Nama | Tugas | 
 | ---- | --- |
-| *Daniel Putra Rywandi S* | *F05, F08, skeleton Makefile* |
-| *Klio Lysander* | *ADT I/O, ADT Kata, command loop, F01, F10, README* |
+| *Daniel Putra Rywandi S* | *F05, F08, Makefile, B03* |
+| *Klio Lysander* | *ADT I/O, ADT Kata, command loop, F01, F10, B05, README* |
 | *Mochammad Nuha Al Ghifari* | *F09, parser CSV, validasi file rusak, sample-data rusak buat tes* |
-| *Kelvin Sebastian Yen* | *F02, F03, F04* |
+| *Kelvin Sebastian Yen* | *F02, F03, F04, BXX Kreatifitas* |
 | *Kevin Lincoln Hutabarat* | *F06, F07* |
 
 ## Status Fitur
