@@ -12,8 +12,7 @@ static int NomorHalaman(const TreeNode *p) {
 }
 
 static bool PasangIndeks(Jurnal *J, int nomor, const Kata *judul) {
-    if (TagTambahHalaman(J, nomor) && LinkTambahHalaman(J, nomor) &&
-        TrieTambah(&J->trieHalaman, judul->tab, nomor)) {
+    if (TagTambahHalaman(J, nomor) && LinkTambahHalaman(J, nomor) && TrieTambah(&J->trieHalaman, judul->tab, nomor)) {
         return true;
     }
     TrieHapus(&J->trieHalaman, judul->tab, nomor); 
@@ -24,7 +23,6 @@ static bool PasangIndeks(Jurnal *J, int nomor, const Kata *judul) {
 
 static void LepasIndeksSubtree(Jurnal *J, AddressPage node) {
     AddressPage anak;
-
     TrieHapus(&J->trieHalaman, node->title.tab, NomorHalaman(node));
     TagHapusHalaman(J, NomorHalaman(node));
     LinkHapusHalaman(J, NomorHalaman(node));
