@@ -4,7 +4,6 @@
 
 static void CetakUrutanID(const ListBlok *list) {
     AddressBlok p;
-
     for (p = list->first; p != NULL; p = p->next) {
         printf("B%d%s", p->id, p->next != NULL ? ", " : "");
     }
@@ -13,7 +12,6 @@ static void CetakUrutanID(const ListBlok *list) {
 void CetakDaftarBlok(const ListBlok *list) {
     AddressBlok p;
     int posisi = 1;
-
     if (list->first == NULL) {
         printf("(kosong)\n");
         return;
@@ -28,7 +26,6 @@ void CetakDaftarBlok(const ListBlok *list) {
     }
 }
 
-// Cetak alasan gagal 
 static void CetakGagal(StatusBlok status, int idBlok, int batasPosisi) {
     switch (status) {
         case BlokTidakDitemukan:
@@ -53,7 +50,6 @@ bool ProsesBlockAdd(ListBlok *list, int idBlokBaru, const Kata *tipe, const Kata
     TipeBlok tipeBlok;
     StatusBlok status;
     int pos;
-
     if (!KataKeTipeBlok(tipe, &tipeBlok)) {
         printf("Tipe harus TEXT atau CHECK.\n");
         return false;
@@ -62,13 +58,11 @@ bool ProsesBlockAdd(ListBlok *list, int idBlokBaru, const Kata *tipe, const Kata
         printf("Posisi harus berupa bilangan bulat.\n");
         return false;
     }
-
     status = TambahBlok(list, idBlokBaru, tipeBlok, teks, pos);
     if (status != BlokOK) {
         CetakGagal(status, idBlokBaru, JumlahBlok(list) + 1);
         return false;
     }
-
     if (tipeBlok == BlokCheck) {
         printf("Blok B%d berhasil ditambahkan dengan status TODO.\n", idBlokBaru);
     } else {
@@ -79,7 +73,6 @@ bool ProsesBlockAdd(ListBlok *list, int idBlokBaru, const Kata *tipe, const Kata
 
 bool ProsesBlockEdit(ListBlok *list, int idBlok, const Kata *teksBaru) {
     StatusBlok status = UbahTeksBlok(list, idBlok, teksBaru);
-
     if (status != BlokOK) {
         CetakGagal(status, idBlok, 0);
         return false;
@@ -91,18 +84,15 @@ bool ProsesBlockEdit(ListBlok *list, int idBlok, const Kata *teksBaru) {
 bool ProsesBlockMove(ListBlok *list, int idHalaman, int idBlok, const Kata *posisiBaru) {
     StatusBlok status;
     int pos;
-
     if (!KataKeInt(posisiBaru, &pos)) {
         printf("Posisi harus berupa bilangan bulat.\n");
         return false;
     }
-
     status = PindahBlok(list, idBlok, pos);
     if (status != BlokOK) {
         CetakGagal(status, idBlok, JumlahBlok(list));
         return false;
     }
-
     printf("B%d berhasil dipindahkan. Urutan blok P%d: ", idBlok, idHalaman);
     CetakUrutanID(list);
     printf(".\n");
@@ -111,7 +101,6 @@ bool ProsesBlockMove(ListBlok *list, int idHalaman, int idBlok, const Kata *posi
 
 bool ProsesBlockDelete(ListBlok *list, int idBlok) {
     StatusBlok status = HapusBlok(list, idBlok);
-
     if (status != BlokOK) {
         CetakGagal(status, idBlok, 0);
         return false;
@@ -123,7 +112,6 @@ bool ProsesBlockDelete(ListBlok *list, int idBlok) {
 bool ProsesCheck(ListBlok *list, int idBlok, const Kata *status) {
     StatusBlok hasil;
     bool selesai;
-
     if (KataSamaC(status, "DONE")) {
         selesai = true;
     } else if (KataSamaC(status, "TODO")) {
@@ -138,7 +126,6 @@ bool ProsesCheck(ListBlok *list, int idBlok, const Kata *status) {
         CetakGagal(hasil, idBlok, 0);
         return false;
     }
-
     if (selesai) {
         printf("Checklist B%d berhasil ditandai selesai.\n", idBlok);
     } else {
@@ -164,7 +151,6 @@ static ListBlok *CariListBlokPemilik(Jurnal *J, int idBlok, int *idHalaman) {
 
 static ListBlok *AmbilListPemilik(Jurnal *J, int idBlok, int *idHalaman) {
     ListBlok *list = CariListBlokPemilik(J, idBlok, idHalaman);
-
     if (list == NULL) {
         CetakGagal(BlokTidakDitemukan, idBlok, 0);
     }
@@ -176,7 +162,6 @@ void CMDBlockAdd(Jurnal *J) {
     int idBaru;
     Kata tipe, posisi, teks;
     ListBlok *list;
-
     if (TanyaID("Masukkan ID halaman:", 'P', &idHalaman) != InputOK) return;
     if (idHalaman == 0) {
         printf("P0 tidak dapat memiliki blok.\n");
@@ -193,13 +178,16 @@ void CMDBlockAdd(Jurnal *J) {
         if (TanyaPilihan("Masukkan tipe blok (TEXT/CHECK):", pilihanTipe, 2, &idx) != InputOK) return;
         KataDariC(&tipe, pilihanTipe[idx]);
         if (TanyaInt("Masukkan posisi:", &nilaiPosisi) != InputOK) return;
+        if (nilaiPosisi < 1 || nilaiPosisi > JumlahBlok(list) + 1) {
+            printf("Posisi harus antara 1 dan %d.\n", JumlahBlok(list) + 1);
+            return;
+        }
         posisi.length = sprintf(posisi.tab, "%d", nilaiPosisi);
     }
     if (TanyaTidakKosong("Masukkan teks:", &teks) != InputOK) return;
-
     idBaru = J->nextBlockId;
     if (ProsesBlockAdd(list, idBaru, &tipe, &posisi, &teks)) {
-        AmbilIDBlok(J);     // if sukses
+        AmbilIDBlok(J);   
         TandaiUbah(J);
     }
 }
@@ -209,7 +197,6 @@ void CMDBlockEdit(Jurnal *J) {
     int idHalaman;
     Kata teksBaru;
     ListBlok *list;
-
     if (TanyaID("Masukkan ID blok:", 'B', &idBlok) != InputOK) return;
     list = AmbilListPemilik(J, idBlok, &idHalaman);
     if (list == NULL) return;
@@ -225,7 +212,6 @@ void CMDBlockMove(Jurnal *J) {
     int idHalaman;
     Kata posisiBaru;
     ListBlok *list;
-
     if (TanyaID("Masukkan ID blok:", 'B', &idBlok) != InputOK) return;
     list = AmbilListPemilik(J, idBlok, &idHalaman);
     if (list == NULL) return;
@@ -244,7 +230,6 @@ void CMDBlockDelete(Jurnal *J) {
     int idBlok;
     int idHalaman;
     ListBlok *list;
-
     if (TanyaID("Masukkan ID blok:", 'B', &idBlok) != InputOK) return;
     list = AmbilListPemilik(J, idBlok, &idHalaman);
     if (list == NULL) return;
@@ -259,7 +244,6 @@ void CMDCheck(Jurnal *J) {
     int idHalaman;
     Kata status;
     ListBlok *list;
-
     if (TanyaID("Masukkan ID blok:", 'B', &idBlok) != InputOK) return;
     list = AmbilListPemilik(J, idBlok, &idHalaman);
     if (list == NULL) return;

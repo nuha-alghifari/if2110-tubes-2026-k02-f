@@ -9,7 +9,9 @@ void CMDLoad(Jurnal *J) {
     char pesan[Max_Pesan];
     bool ganti = false;
     
-    if (Tanya("Masukkan folder konfigurasi:", &folder) != InputOK || folder.length == 0) {
+    if (Tanya("Masukkan folder konfigurasi:", &folder) != InputOK) return;
+    if (folder.length == 0) {
+        printf("Pemuatan gagal: folder tidak boleh kosong.\n");
         return;
     }
 
@@ -40,7 +42,9 @@ void CMDSave(Jurnal *J) {
     struct stat info;
     char pesan[Max_Pesan];
 
-    if (Tanya("Masukkan folder penyimpanan:", &folder) != InputOK || folder.length == 0) {
+    if (Tanya("Masukkan folder penyimpanan:", &folder) != InputOK) return;
+    if (folder.length == 0) {
+        printf("Penyimpanan gagal: folder tidak boleh kosong.\n");
         return;
     }
 

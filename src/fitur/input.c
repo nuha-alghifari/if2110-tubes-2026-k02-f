@@ -20,7 +20,6 @@ static StatusInput Baca(const char *pertanyaan, Kata *hasil){
         printf("%s ", pertanyaan);
     }
     printf(">>> ");
-    fflush(stdout);
 
     if(!sudahStart){
         StartFile(&mesin, stdin);

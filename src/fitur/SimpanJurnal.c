@@ -1,8 +1,6 @@
 #include <stdio.h>
 #include "jurnal.h"
 
-#define MaxPath 1100
-
 typedef struct {
     FILE *halaman;
     FILE *blok;
@@ -11,19 +9,20 @@ typedef struct {
     bool ok;
 } Ctx;
 
-static bool BuatPath(char *out, const char *folder, const char *nama) {
+bool GabungPath(char *hasil, int hasilMax, const char *folder, const char *nama) {
     int n = 0, i = 0;
+
     while (folder[i] != '\0') {
-        if (n >= MaxPath - 2) return false;
-        out[n++] = folder[i++];
+        if (n >= hasilMax - 2) return false;
+        hasil[n++] = folder[i++];
     }
-    if (n > 0 && out[n - 1] != '/' && out[n - 1] != '\\') out[n++] = '/';
+    if (n > 0 && hasil[n - 1] != '/' && hasil[n - 1] != '\\') hasil[n++] = '/';
     i = 0;
     while (nama[i] != '\0') {
-        if (n >= MaxPath - 1) return false;
-        out[n++] = nama[i++];
+        if (n >= hasilMax - 1) return false;
+        hasil[n++] = nama[i++];
     }
-    out[n] = '\0';
+    hasil[n] = '\0';
     return true;
 }
 
@@ -73,8 +72,8 @@ static void Telusuri(AddressPage p, AddressPage root, Ctx *c) {
 }
 
 static bool BukaTulis(FILE **f, const char *folder, const char *nama, char *pesan, int pesanMax) {
-    char path[MaxPath];
-    if (!BuatPath(path, folder, nama)) {
+    char path[Max_Path];
+    if (!GabungPath(path, Max_Path, folder, nama)) {
         snprintf(pesan, pesanMax, "path folder terlalu panjang.");
         return false;
     }

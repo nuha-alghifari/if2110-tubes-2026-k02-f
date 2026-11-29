@@ -117,6 +117,25 @@ int main(void){
     cek(countPages(root) == 2, "countPages setelah hapus subtree");
     deleteSubtree(NULL);
 
+    {
+        char buf[16];
+        AddressPage akhir = p2;
+        AddressPage terakhir = NULL;
+        int i;
+        for (i = 100; i < 20100; i++){
+            AddressPage x;
+            snprintf(buf, sizeof(buf), "P%d", i);
+            x = createPage(kata(buf), kata("Sejajar"));
+            x->parent = root;
+            akhir->nextSibling = x;
+            akhir = x;
+            terakhir = x;
+        }
+        cek(findPage(root, kata("P20099")) == terakhir, "findPage pada 20000 saudara");
+        cek(countPages(root) == 20002, "countPages pada 20000 saudara");
+        cek(findPrevSibling(root->firstChild, terakhir) != NULL, "findPrevSibling pada 20000 saudara");
+    }
+
     deleteSubtree(root);
 
     printf("Tree driver: %d/%d lulus\n", total - gagal, total);

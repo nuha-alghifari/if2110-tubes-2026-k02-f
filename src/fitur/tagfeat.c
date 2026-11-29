@@ -5,6 +5,10 @@
 
 static bool TanyaHalamanTag(Jurnal *J, AddressMultiListPage *out, int *idp) {
     if (TanyaID("Masukkan ID halaman:", 'P', idp) != InputOK) return false;
+    if (*idp == 0) {
+        printf("P0 (Workspace) tidak dapat diberi tag.\n");
+        return false;
+    }
     *out = searchMLPageByID(J->pageTags, *idp);
     if (*out == NULL) {
         printf("Halaman P%d tidak ditemukan.\n", *idp);
@@ -23,23 +27,25 @@ static bool TanyaTagKatalog(Jurnal *J, AddressMultiListTag *out, int *idt) {
     return true;
 }
 
-void TagTambahHalaman(Jurnal *J, int idHalaman) {
-    if (searchMLPageByID(J->pageTags, idHalaman) == NULL)
-        insertLastMLPage(&J->pageTags, idHalaman);
+bool TagTambahHalaman(Jurnal *J, int idHalaman) {
+    if (searchMLPageByID(J->pageTags, idHalaman) != NULL) return true;
+    return insertLastMLPage(&J->pageTags, idHalaman);
 }
 
 void TagHapusHalaman(Jurnal *J, int idHalaman) {
     AddressMultiListPage np = searchMLPageByID(J->pageTags, idHalaman);
     AddresslistTag t;
     if (np == NULL) return;
-    for (t = np->child; t != NULL; t = t->next)
+    for (t = np->child; t != NULL; t = t->next) {
         deleteLinkedListTag(&J->tagPages, t->info, idHalaman);
+    }
     deleteAtMLPage(&J->pageTags, idHalaman);
 }
 
 void CMDTagAdd(Jurnal *J) {
     Kata nama;
     Tag t;
+
     if (TanyaTidakKosong("Masukkan nama tag:", &nama) != InputOK) return;
     t = copyKata(nama);
     if (!isTagValid(t)) {
@@ -50,8 +56,12 @@ void CMDTagAdd(Jurnal *J) {
         printf("Tag \"%s\" sudah ada.\n", t.kata);
         return;
     }
-    t.id = AmbilIDTag(J);   // ID baru hanya dipakai kalau tag lolos validasi
-    insertLastMLTag(&J->tagPages, t);
+    t.id = J->nextTagId;   // counter baru naik setelah tag benar-benar tersimpan
+    if (!insertLastMLTag(&J->tagPages, t)) {
+        printf("Memori tidak cukup.\n");
+        return;
+    }
+    AmbilIDTag(J);
     TrieTambah(&J->trieTag, t.kata, t.id);
     TandaiUbah(J);
     printf("Tag T%d berhasil dibuat.\n", t.id);
@@ -61,14 +71,22 @@ void CMDTag(Jurnal *J) {
     AddressMultiListPage np;
     AddressMultiListTag nt;
     int idp, idt;
+
     if (!TanyaHalamanTag(J, &np, &idp)) return;
     if (!TanyaTagKatalog(J, &nt, &idt)) return;
     if (searchTag(np->child, nt->info) != NULL) {
         printf("Halaman P%d sudah memiliki tag T%d.\n", idp, idt);
         return;
     }
-    insertSortedTag(&np->child, nt->info);
-    insertSortedPage(&nt->child, idp);
+    if (!insertSortedTag(&np->child, nt->info)) {
+        printf("Memori tidak cukup.\n");
+        return;
+    }
+    if (!insertSortedPage(&nt->child, idp)) {
+        deleteAtTag(&np->child, nt->info);
+        printf("Memori tidak cukup.\n");
+        return;
+    }
     TandaiUbah(J);
     printf("Tag berhasil dipasang.\n");
 }
@@ -93,7 +111,7 @@ void CMDTagDelete(Jurnal *J) {
     AddressMultiListTag nt;
     AddresslistPage p;
     AddressMultiListPage np;
-    char pesan[1100];
+    char pesan[Max_Kata + 100];
     bool ya;
     int idt;
     if (!TanyaTagKatalog(J, &nt, &idt)) return;
@@ -119,8 +137,9 @@ void CMDTagList(Jurnal *J) {
         printf("Belum ada tag.\n");
         return;
     }
-    for (; p != NULL; p = p->next)
+    for (; p != NULL; p = p->next) {
         printf("[T%d] %s - %d halaman\n", p->info.id, p->info.kata, lengthListPage(p->child));
+    }
 }
 
 void CMDPageTags(Jurnal *J) {
@@ -132,8 +151,9 @@ void CMDPageTags(Jurnal *J) {
         printf("Halaman P%d belum memiliki tag.\n", idp);
         return;
     }
-    for (t = np->child; t != NULL; t = t->next)   // terurut menurut nama
+    for (t = np->child; t != NULL; t = t->next) {   // terurut menurut nama
         printf("[T%d] %s\n", t->info.id, t->info.kata);
+    }
 }
 
 void CMDTagPages(Jurnal *J) {

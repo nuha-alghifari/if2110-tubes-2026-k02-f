@@ -1,8 +1,8 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include "linkbacklink.h"
+#include "input.h"
 #include "queue.h"
-
-#define MAX_BFS 1000
 
 static bool TanyaHalamanLink(Jurnal *j, const char *pertanyaan, int *id) {
     if (TanyaID(pertanyaan, 'P', id) != InputOK) return false;
@@ -10,11 +10,16 @@ static bool TanyaHalamanLink(Jurnal *j, const char *pertanyaan, int *id) {
         printf("P0 (Workspace) bukan halaman, tidak dapat dipakai pada link.\n");
         return false;
     }
-    if (CariHalamanJurnal(j, *id) == NULL || SearchVertexIdx(j->linkKeluar, *id) == INVALID_IDX) {
+    if (CariHalamanJurnal(j, *id) == NULL || SearchVertexIdx(&j->linkKeluar, *id) == INVALID_IDX) {
         printf("Halaman P%d tidak ditemukan.\n", *id);
         return false;
     }
     return true;
+}
+
+static void CetakJudulHalaman(Jurnal *j, int id) {
+    AddressPage h = CariHalamanJurnal(j, id);
+    printf("P%d %s", id, h != NULL ? h->title.tab : "(tidak ditemukan)");
 }
 
 static void CetakDaftarHalaman(Jurnal *j, AddresslistPage p, const char *kosong) {
@@ -28,31 +33,50 @@ static void CetakDaftarHalaman(Jurnal *j, AddresslistPage p, const char *kosong)
     }
 }
 
+bool LinkTambahHalaman(Jurnal *j, int idHalaman) {
+    if (!insertVertex(&j->linkKeluar, idHalaman)) return false;
+    if (!insertVertex(&j->linkMasuk, idHalaman)) {
+        deleteVertex(&j->linkKeluar, idHalaman);
+        return false;
+    }
+    return true;
+}
+
+void LinkHapusHalaman(Jurnal *j, int idHalaman) {
+    deleteVertex(&j->linkKeluar, idHalaman);
+    deleteVertex(&j->linkMasuk, idHalaman);
+}
+
 void CMDLink(Jurnal *j) {
-    int a, b, ia;
+    int a, b;
     if (!TanyaHalamanLink(j, "Masukkan ID halaman sumber:", &a)) return;
     if (!TanyaHalamanLink(j, "Masukkan ID halaman tujuan:", &b)) return;
     if (a == b) {
         printf("Halaman tidak dapat menautkan dirinya sendiri.\n");
         return;
     }
-    ia = SearchVertexIdx(j->linkKeluar, a);
-    if (searchPage(j->linkKeluar.node[ia].Edge, b) != NULL) {
+    if (isEdge(&j->linkKeluar, a, b)) {
         printf("Link P%d -> P%d sudah ada.\n", a, b);
         return;
     }
-    addEdge(&j->linkKeluar, a, b);
-    addEdge(&j->linkMasuk, b, a);
+    if (!addEdge(&j->linkKeluar, a, b)) {
+        printf("Memori tidak cukup.\n");
+        return;
+    }
+    if (!addEdge(&j->linkMasuk, b, a)) {
+        deleteEdge(&j->linkKeluar, a, b);
+        printf("Memori tidak cukup.\n");
+        return;
+    }
     TandaiUbah(j);
     printf("Link berhasil ditambahkan.\n");
 }
 
 void CMDUnlink(Jurnal *j) {
-    int a, b, ia;
+    int a, b;
     if (!TanyaHalamanLink(j, "Masukkan ID halaman sumber:", &a)) return;
     if (!TanyaHalamanLink(j, "Masukkan ID halaman tujuan:", &b)) return;
-    ia = SearchVertexIdx(j->linkKeluar, a);
-    if (searchPage(j->linkKeluar.node[ia].Edge, b) == NULL) {
+    if (!isEdge(&j->linkKeluar, a, b)) {
         printf("Link P%d -> P%d tidak ditemukan.\n", a, b);
         return;
     }
@@ -63,94 +87,87 @@ void CMDUnlink(Jurnal *j) {
 }
 
 void CMDLinks(Jurnal *j) {
-    int id, i;
+    int id;
     if (!TanyaHalamanLink(j, "Masukkan ID halaman:", &id)) return;
-    i = SearchVertexIdx(j->linkKeluar, id);
-    CetakDaftarHalaman(j, j->linkKeluar.node[i].Edge, "Belum ada halaman yang dirujuk.");
+    CetakDaftarHalaman(j, j->linkKeluar.node[SearchVertexIdx(&j->linkKeluar, id)].Edge,
+                       "Belum ada halaman yang dirujuk.");
 }
 
 void CMDBacklinks(Jurnal *j) {
-    int id, i;
+    int id;
     if (!TanyaHalamanLink(j, "Masukkan ID halaman:", &id)) return;
-    i = SearchVertexIdx(j->linkMasuk, id);
-    CetakDaftarHalaman(j, j->linkMasuk.node[i].Edge, "Belum ada halaman yang merujuk.");
+    CetakDaftarHalaman(j, j->linkMasuk.node[SearchVertexIdx(&j->linkMasuk, id)].Edge,
+                       "Belum ada halaman yang merujuk.");
 }
 
-void LinkHapusHalaman(Jurnal *j, int idHalaman) {
-    int i = SearchVertexIdx(j->linkKeluar, idHalaman);
-    int k;
-    AddresslistPage p;
-    if (i == INVALID_IDX) return;
-    for (p = j->linkKeluar.node[i].Edge; p != NULL; p = p->next)
-        deleteEdge(&j->linkMasuk, p->info, idHalaman);
-    k = SearchVertexIdx(j->linkMasuk, idHalaman);
-    if (k != INVALID_IDX)
-        for (p = j->linkMasuk.node[k].Edge; p != NULL; p = p->next)
-            deleteEdge(&j->linkKeluar, p->info, idHalaman);
-    deleteAllPage(&j->linkKeluar.node[i].Edge);
-    if (k != INVALID_IDX) deleteAllPage(&j->linkMasuk.node[k].Edge);
-}
-
-void CMDLinkPath(Jurnal *j) {
-    int sumber, tujuan;
-    int iSumber, iTujuan, i;
-    int parent[MAX_BFS];
-    bool dikunjungi[MAX_BFS];
+static int CariJalurTerpendek(const Graph *g, int iSumber, int iTujuan, int *parent, bool *dikunjungi) {
     Queue q;
-    int cur;
-    bool ketemu;
-
-    if (!TanyaHalamanLink(j, "Masukkan ID halaman sumber:", &sumber)) return;
-    if (!TanyaHalamanLink(j, "Masukkan ID halaman tujuan:", &tujuan)) return;
-
-    iSumber = SearchVertexIdx(j->linkKeluar, sumber);
-    iTujuan = SearchVertexIdx(j->linkKeluar, tujuan);
-
-    for (i = 0; i < MAX_BFS; i++) {
+    int cur, i;
+    int hasil = 0;
+    AddresslistPage p;
+    for (i = 0; i < g->length_vertex; i++) {
         dikunjungi[i] = false;
         parent[i] = INVALID_IDX;
     }
-
     CreateQueue(&q);
     dikunjungi[iSumber] = true;
-    Enqueue(&q, iSumber);
-    ketemu = (iSumber == iTujuan);
-
-    while (!ketemu && Dequeue(&q, &cur)) {
-        AddresslistPage p;
-        for (p = j->linkKeluar.node[cur].Edge; p != NULL && !ketemu; p = p->next) {
-            int n = SearchVertexIdx(j->linkKeluar, p->info);
+    if (iSumber == iTujuan) return 1;
+    if (!Enqueue(&q, iSumber)) return -1;
+    while (hasil == 0 && Dequeue(&q, &cur)) {
+        for (p = g->node[cur].Edge; p != NULL && hasil == 0; p = p->next) {
+            int n = SearchVertexIdx(g, p->info);
             if (n == INVALID_IDX || dikunjungi[n]) continue;
             dikunjungi[n] = true;
             parent[n] = cur;
             if (n == iTujuan) {
-                ketemu = true;
-            } else {
-                Enqueue(&q, n);
+                hasil = 1;
+            } else if (!Enqueue(&q, n)) {
+                hasil = -1;
             }
         }
     }
     DeleteAllQueue(&q);
+    return hasil;
+}
 
-    if (!ketemu) {
-        printf("Tidak ada jalur dari P%d ke P%d.\n", sumber, tujuan);
+void CMDLinkPath(Jurnal *j) {
+    const Graph *g = &j->linkKeluar;
+    int sumber, tujuan, iSumber, iTujuan, n, status, panjang, k, cur;
+    int *parent;
+    int *jalur;
+    bool *dikunjungi;
+    if (!TanyaHalamanLink(j, "Masukkan ID halaman sumber:", &sumber)) return;
+    if (!TanyaHalamanLink(j, "Masukkan ID halaman tujuan:", &tujuan)) return;
+    iSumber = SearchVertexIdx(g, sumber);
+    iTujuan = SearchVertexIdx(g, tujuan);
+    n = g->length_vertex;
+    parent = (int *) malloc(sizeof(int) * n);
+    jalur = (int *) malloc(sizeof(int) * n);
+    dikunjungi = (bool *) malloc(sizeof(bool) * n);
+    if (parent == NULL || jalur == NULL || dikunjungi == NULL) {
+        printf("Memori tidak cukup.\n");
+        free(parent);
+        free(jalur);
+        free(dikunjungi);
         return;
     }
-
-    {
-        int jalur[MAX_BFS];
-        int panjang = 0;
-        int k;
+    status = CariJalurTerpendek(g, iSumber, iTujuan, parent, dikunjungi);
+    if (status < 0) {
+        printf("Memori tidak cukup.\n");
+    } else if (status == 0) {
+        printf("Tidak ada jalur dari P%d ke P%d.\n", sumber, tujuan);
+    } else {
+        panjang = 0;
         for (cur = iTujuan; cur != INVALID_IDX; cur = parent[cur]) {
             jalur[panjang++] = cur;
         }
         for (k = panjang - 1; k >= 0; k--) {
-            int id = j->linkKeluar.node[jalur[k]].info;
-            AddressPage h = CariHalamanJurnal(j, id);
-            printf("P%d %s", id, h != NULL ? h->title.tab : "(tidak ditemukan)");
+            CetakJudulHalaman(j, g->node[jalur[k]].info);
             if (k > 0) printf(" -> ");
         }
-        printf("\n");
-        printf("Panjang: %d link\n", panjang - 1);
+        printf("\nPanjang: %d link\n", panjang - 1);
     }
+    free(parent);
+    free(jalur);
+    free(dikunjungi);
 }
