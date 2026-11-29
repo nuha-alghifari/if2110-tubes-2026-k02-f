@@ -7,6 +7,7 @@
 #include "GraphPage.h"
 #include "trie.h"
 #define Max_Pesan 256 // panjang maksimal pesan hasil jurnal
+#define Max_Path 1100 // panjang maksimal path file konfigurasi
 
 typedef struct {
     int nextPageId; // Id berikutnya yang akan dipakai
@@ -23,8 +24,8 @@ typedef struct {
 } Jurnal;
 
 void InitJurnal(Jurnal *j); //Inisialisasi Jurnal
-void HapusJurnal(Jurnal *j); //membebaskan semua memori ADT; setelah ini j tidak boleh dipakai sebelum InitJurnal
-void KosongkanJurnal(Jurnal *j); //HapusJurnal lalu InitJurnal, dipakai di command NEW
+void HapusJurnal(Jurnal *j); //membebaskan semua memori 
+void KosongkanJurnal(Jurnal *j); //kosongin jurnal
 void TukarJurnal(Jurnal *a, Jurnal *b); //tukar isi kedua jurnal
 int AmbilIDHalaman(Jurnal *j); 
 int AmbilIDBlok(Jurnal *j);
@@ -36,7 +37,8 @@ int HitungBlok(const Jurnal *j); //jumlah blok di semua halaman
 int HitungTag(const Jurnal *j); //jumlah tag
 AddressPage CariHalamanJurnal(const Jurnal *j, int id);   //id 0 = P0, NULL jika tidak ada
 AddressPage CariPemilikBlok(const Jurnal *j, int idBlok); //halaman pemilik blok, NULL jika tidak ada
-bool MuatJurnal(Jurnal *tujuan, const char *folder, char *pesan, int pesanMax); //true dan pesan berisi ringkas, false dan pesan berisi alasan
+bool MuatJurnal(Jurnal *tujuan, const char *folder, char *pesan, int pesanMax); //true kalau berhasil dimuat
 bool SimpanJurnal(const Jurnal *j, const char *folder, char *pesan, int pesanMax);
+bool GabungPath(char *hasil, int hasilMax, const char *folder, const char *nama); //folder + "/" + nama, false jika tidak muat
 
 #endif

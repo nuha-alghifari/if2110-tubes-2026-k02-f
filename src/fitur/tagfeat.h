@@ -1,5 +1,6 @@
 #ifndef TAGFEAT_H
 #define TAGFEAT_H
+#include <stdbool.h>
 #include "jurnal.h"
 
 void CMDTagAdd(Jurnal *J);
@@ -9,7 +10,7 @@ void CMDTag(Jurnal *J);
 void CMDUntag(Jurnal *J);
 void CMDPageTags(Jurnal *J);
 void CMDTagPages(Jurnal *J);
-void TagTambahHalaman(Jurnal *J, int idHalaman);
-void TagHapusHalaman(Jurnal *J, int idHalaman);
+bool TagTambahHalaman(Jurnal *J, int idHalaman); // tambah halaman baru ke multilist halaman 
+void TagHapusHalaman(Jurnal *J, int idHalaman);  //hapus semua tag halaman dan hapus halaman dari multilist
 
 #endif

@@ -1,23 +1,22 @@
 #ifndef LINKEDLISTTAG_H
 #define LINKEDLISTTAG_H
+#include <stdbool.h>
 #include "tag.h"
-#include <stdlib.h>
-#define ElListTag Tag
 
-typedef struct node* AddresslistTag;
-typedef struct node{
-    ElListTag info;
+typedef struct nodetag *AddresslistTag;
+typedef struct nodetag {
+    Tag info;
     AddresslistTag next;
-} Node;
+} Nodetag;
 typedef AddresslistTag LinkedlistTag;
 
-void createListTag(LinkedlistTag *l);
-int lengthListTag(LinkedlistTag l);
-AddresslistTag newNodeTag(ElListTag x);
-void insertSortedTag(LinkedlistTag *l, ElListTag x);
-AddresslistTag searchTag(LinkedlistTag l, ElListTag x);
-void deleteLastTag(LinkedlistTag *l);
-void deleteAtTag(LinkedlistTag *l, ElListTag x);
-void deleteAllTag(LinkedlistTag *l);
+void createListTag(LinkedlistTag *l);// buat list kosong
+int lengthListTag(LinkedlistTag l); // jumlah elemen
+AddresslistTag newNodeTag(Tag x); // NULL jika alokasi gagal
+bool insertSortedTag(LinkedlistTag *l, Tag x); // sisip terurut berdasarkan nama, false jika alokasi gagal
+AddresslistTag searchTag(LinkedlistTag l, Tag x); // mencari tag 
+void deleteLastTag(LinkedlistTag *l); // hapus elemen terakhir
+void deleteAtTag(LinkedlistTag *l, Tag x);// hapus elemen x
+void deleteAllTag(LinkedlistTag *l); // hapus seluruh elemen
 
 #endif

@@ -9,38 +9,6 @@ static AddressPage BuatRoot(void){
     return createPage(id, judul);
 }
 
-static void HapusMultiListPage(MultiListPage *l){
-    AddressMultiListPage p = *l;
-    AddressMultiListPage temp;
-    while (p != NULL){
-        temp = p;
-        p = p->next;
-        deleteAllTag(&temp->child);
-        free(temp);
-    }
-    *l = NULL;
-}
-
-static void HapusMultiListTag(MultiListTag *l){
-    AddressMultiListTag p = *l;
-    AddressMultiListTag temp;
-    while (p != NULL){
-        temp = p;
-        p = p->next;
-        deleteAllPage(&temp->child);
-        free(temp);
-    }
-    *l = NULL;
-}
-
-static void HapusGraph(Graph *g){
-    int i;
-    for (i = 0; i < g->length_vertex; i++){
-        deleteAllPage(&g->node[i].Edge);
-    }
-    g->length_vertex = 0;
-}
-
 void InitJurnal(Jurnal *j){
     j->nextBlockId = 1;
     j->nextPageId = 1;
@@ -58,10 +26,10 @@ void InitJurnal(Jurnal *j){
 void HapusJurnal(Jurnal *j){
     deleteSubtree(j->root);  // membebaskan P0, semua halaman, dan semua blok
     j->root = NULL;
-    HapusMultiListPage(&j->pageTags);
-    HapusMultiListTag(&j->tagPages);
-    HapusGraph(&j->linkKeluar);
-    HapusGraph(&j->linkMasuk);
+    deleteAllMLPage(&j->pageTags);
+    deleteAllMLTag(&j->tagPages);
+    destroyGraph(&j->linkKeluar);
+    destroyGraph(&j->linkMasuk);
     HapusTrie(&j->trieHalaman);
     HapusTrie(&j->trieTag);
 }

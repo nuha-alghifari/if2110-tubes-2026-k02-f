@@ -1,125 +1,86 @@
-#include <stdio.h>
+#include <stdlib.h>
 #include "multilistPage.h"
 
+void CreateMultiListPage(MultiListPage *l) {
+    *l = NULL;
+}
 
-void CreateMultiListPage(MultiListPage *l)
-{
-    *l=NULL;
-}
-void insertLastMLPage(MultiListPage *l, Page x)
-{
-    AddressMultiListPage new=newNodeMLPage(x);
-    if(new!=NULL)
-    {
-        if(*l==NULL)
-        {
-            *l=new;
-        }
-        else
-        {
-            AddressMultiListPage p=*l;
-            //AddressMultiListPage prec=NULL;
-            while(p->next!=NULL)
-            {
-                p=p->next;
-            }
-            p->next=new;
-        }
+AddressMultiListPage newNodeMLPage(int x) {
+    AddressMultiListPage p = (AddressMultiListPage) malloc(sizeof(NodemlPage));
+    if (p != NULL) {
+        p->info = x;
+        p->next = NULL;
+        createListTag(&p->child);
     }
+    return p;
 }
-void insertLinkedListPage(MultiListPage *l, Page x, Tag y)
-{
-    AddressMultiListPage cari=searchMLPage(*l,x);
-    if(cari!=NULL)
-    {
-        AddressMultiListPage p=*l;
-        while(p!=cari)
-        {
-            p=p->next;
+
+bool insertLastMLPage(MultiListPage *l, int x) {
+    AddressMultiListPage baru = newNodeMLPage(x);
+    AddressMultiListPage p;
+    if (baru == NULL) return false;
+    if (*l == NULL) {
+        *l = baru;
+    } else {
+        p = *l;
+        while (p->next != NULL) {
+            p = p->next;
         }
-        insertSortedTag(&p->child,y);
+        p->next = baru;
     }
+    return true;
 }
-void deleteLinkedListPage(MultiListPage *l, Page x, Tag y)
-{
-    AddressMultiListPage cari=searchMLPage(*l,x);
-    if(cari!=NULL)
-    {
-        AddressMultiListPage p=*l;
-        while(p!=cari)
-        {
-            p=p->next;
-        }
-        deleteAtTag(&p->child,y);
+
+bool insertLinkedListPage(MultiListPage *l, int x, Tag y) {
+    AddressMultiListPage p = searchMLPage(*l, x);
+    if (p == NULL) return false;
+    return insertSortedTag(&p->child, y);
+}
+
+void deleteLinkedListPage(MultiListPage *l, int x, Tag y) {
+    AddressMultiListPage p = searchMLPage(*l, x);
+    if (p != NULL) {
+        deleteAtTag(&p->child, y);
     }
 }
 
-AddressMultiListPage searchMLPage(MultiListPage l, Page x)
-{
-    AddressMultiListPage p=l;
-    bool found=false;
-    while((p!=NULL) && (!found))
-    {
-        if(p->info==x) found=true; //Perlu diubah
-        else p=p->next;
+AddressMultiListPage searchMLPage(MultiListPage l, int x) {
+    while (l != NULL && l->info != x) {
+        l = l->next;
     }
-    if(found) return p;
-    else return NULL;
+    return l;
 }
 
-AddressMultiListPage searchMLPageByID(MultiListPage l, int id)
-{
-    AddressMultiListPage p=l;
-    bool found=false;
-    while((p!=NULL) && (!found))
-    {
-        if(p->info==id) found=true; //Perlu diubah
-        else p=p->next;
-    }
-    if(found) return p;
-    else return NULL;
+AddressMultiListPage searchMLPageByID(MultiListPage l, int id) {
+    return searchMLPage(l, id);
 }
 
-AddressMultiListPage newNodeMLPage(Page x)
-{
-    AddressMultiListPage new= (AddressMultiListPage) malloc(sizeof(NodemlPage));
-    if(new==NULL)
-    {
-        printf("Alokasi gagal!\n");
-        return NULL;
+void deleteAtMLPage(MultiListPage *l, int x) {
+    AddressMultiListPage prec = NULL;
+    AddressMultiListPage p = *l;
+    while (p != NULL && p->info != x) {
+        prec = p;
+        p = p->next;
     }
-    else
-    {
-        new->info=x;
-        new->next=NULL;
-        createListTag(&new->child);
-        return new;
+    if (p == NULL) return;
+
+    if (prec == NULL) {
+        *l = p->next;
+    } else {
+        prec->next = p->next;
     }
+    deleteAllTag(&p->child);
+    free(p);
 }
 
-void deleteAtMLPage(MultiListPage *l, Page x)
-{
-    AddressMultiListPage p= *l;
-    AddressMultiListPage cari= searchMLPage(*l,x);
-    if(cari!=NULL)
-    {
-        AddressMultiListPage prec=NULL;
-        while(p!=cari)
-        {
-            prec=p;
-            p=p->next;
-        }
-        if(prec==NULL)
-        {
-            *l=p->next;
-            deleteAllTag(&p->child);
-            free(p); //Apakah ini cukup?
-        }
-        else
-        {
-            prec->next=p->next;
-            deleteAllTag(&p->child);
-            free(p);
-        }
+void deleteAllMLPage(MultiListPage *l) {
+    AddressMultiListPage p = *l;
+    AddressMultiListPage next;
+    while (p != NULL) {
+        next = p->next;
+        deleteAllTag(&p->child);
+        free(p);
+        p = next;
     }
+    *l = NULL;
 }

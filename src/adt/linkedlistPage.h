@@ -1,29 +1,22 @@
-#ifndef LINDKEDLISTPAGE_H
-#define LINDKEDLISTPAGE_H
-//#include "page.h"
-//#include "tag.h"
-#define Page int
-#define ElListPage Page // Masih temporary
+#ifndef LINKEDLISTPAGE_H
+#define LINKEDLISTPAGE_H
 #include <stdbool.h>
-#include <stdlib.h>
 
-//typedef int ElListPage;// Masih temporary
-
-typedef struct nodepage* AddresslistPage;
-typedef struct nodepage{
-    ElListPage info;
+typedef struct nodepage *AddresslistPage;
+typedef struct nodepage {
+    int info;
     AddresslistPage next;
 } Nodepage;
 typedef AddresslistPage LinkedlistPage;
 
-void createListPage(LinkedlistPage *l);
-int lengthListPage(LinkedlistPage l);
-AddresslistPage newNodePage(ElListPage x);
-void insertSortedPage(LinkedlistPage *l, ElListPage x);
-AddresslistPage searchPage(LinkedlistPage l, ElListPage x);
-void deleteLastPage(LinkedlistPage *l);
-void deleteAtPage(LinkedlistPage *l, ElListPage x);
-void deleteAllPage(LinkedlistPage *l);
-bool isBeforePage(Page p1, Page p2);
+void createListPage(LinkedlistPage *l); // buat list kosong
+int lengthListPage(LinkedlistPage l); // jumlah elemen
+AddresslistPage newNodePage(int x); // NULL jika alokasi gagal
+bool insertSortedPage(LinkedlistPage *l, int x); // sisip terurut menaik, false jika alokasi gagal
+AddresslistPage searchPage(LinkedlistPage l, int x);// NULL jika tidak ada
+void deleteLastPage(LinkedlistPage *l); // hapus elemen terakhir, list kosong dibiarin
+void deleteAtPage(LinkedlistPage *l, int x); // hapus elemen bernilai x
+void deleteAllPage(LinkedlistPage *l);// bebaskan seluruh elemen
+bool isBeforePage(int p1, int p2); // true jika p1 berada di depan p2
 
 #endif

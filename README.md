@@ -110,7 +110,7 @@ Folder `build/` dan `bin/` dibuat otomatis saat kompilasi dan tidak masuk Git.
 | B04 | Undo/Redo Perubahan Blok | Tidak |
 | B05 | Jalur Referensi Terpendek | Selesai |
 | B06 | Data Security | Tidak |
-| BXX | Kreativitas | Tidak |
+| BXX | Kreativitas | Selesai |
 
 ## Sample Data
 

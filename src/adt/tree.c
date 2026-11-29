@@ -1,236 +1,164 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "tree.h"
-#include "block.h"
 
-    // char pageId[16];
-    // char title[128];
-    // AddressPage parent;
-    // AddressPage firstChild;
-    // AddressPage nextSibling;
-    // AddressBlock blocks;
-
-
-static bool isIdEqual(Kata a, Kata b){
-    if (a.length != b.length){
-        return false;
-    }
-    for (int i = 0; i < a.length; i++){
-        if (a.tab[i] != b.tab[i]){
-            return false;
-        }
+static bool SamaId(const Kata *a, const Kata *b) {
+    int i;
+    if (a->length != b->length) return false;
+    for (i = 0; i < a->length; i++) {
+        if (a->tab[i] != b->tab[i]) return false;
     }
     return true;
 }
 
-
-static bool findInForest(AddressPage node, AddressPage target){
-    if (node == NULL){
-        return false;
-    }
-
-    if (node == target){
-        return true;
-    }
-    return findInForest(node->firstChild, target) || findInForest(node->nextSibling, target);
-}
-
-void printIndent(int level){
+static void printIndent(int level) {
     int i;
-    for (i = 0; i < level; i++){
+    for (i = 0; i < level; i++) {
         printf("  ");
     }
 }
 
-AddressPage findPrevSibling(AddressPage current, AddressPage target) {
-    if (current == NULL || current->nextSibling == NULL){
-        return NULL;
+static AddressPage CariDalamDaftar(AddressPage node, const Kata *id) {
+    AddressPage hasil = NULL;
+    while (node != NULL && hasil == NULL) {
+        if (SamaId(&node->pageId, id)) {
+            hasil = node;
+        } else {
+            hasil = CariDalamDaftar(node->firstChild, id);
+        }
+        node = node->nextSibling;
     }
-    if (current->nextSibling == target){
-        return current;
-    }
-    return findPrevSibling(current->nextSibling, target);
+    return hasil;
 }
 
-AddressPage findLastSibling(AddressPage child){
-    if (child == NULL){
-        return NULL;
+static bool AdaDalamDaftar(AddressPage node, AddressPage target) {
+    while (node != NULL) {
+        if (node == target || AdaDalamDaftar(node->firstChild, target)) return true;
+        node = node->nextSibling;
     }
-    if (child->nextSibling == NULL){
-        return child;
-    }
-    return findLastSibling(child->nextSibling);
+    return false;
 }
 
-AddressPage createPage(Kata id, Kata title){
-    AddressPage p = malloc(sizeof(TreeNode));
-    if (p != NULL){
+AddressPage findPrevSibling(AddressPage firstChild, AddressPage target) {
+    if (target == NULL) return NULL;
+    while (firstChild != NULL && firstChild->nextSibling != target) {
+        firstChild = firstChild->nextSibling;
+    }
+    return firstChild;
+}
+
+AddressPage findLastSibling(AddressPage firstChild) {
+    while (firstChild != NULL && firstChild->nextSibling != NULL) {
+        firstChild = firstChild->nextSibling;
+    }
+    return firstChild;
+}
+
+AddressPage createPage(Kata id, Kata title) {
+    AddressPage p = (AddressPage) malloc(sizeof(TreeNode));
+    if (p != NULL) {
         p->pageId = id;
         p->title = title;
-        
         p->parent = NULL;
         p->firstChild = NULL;
         p->nextSibling = NULL;
         BuatListBlok(&p->blocks);
     }
-
     return p;
 }
 
-void deallocatePage(AddressPage p){
-    if (p != NULL){
+void deallocatePage(AddressPage p) {
+    if (p != NULL) {
         HapusSemuaBlok(&p->blocks);
         free(p);
     }
 }
 
-bool isSubtree(AddressPage parent, AddressPage target){
-    if (parent == NULL || target == NULL) {
-        return false;
-    }
-
-    if (parent == target){
-        return true;
-    }
-
-    return findInForest(parent->firstChild, target);
+bool isSubtree(AddressPage parent, AddressPage target) {
+    if (parent == NULL || target == NULL) return false;
+    if (parent == target) return true;
+    return AdaDalamDaftar(parent->firstChild, target);
 }
 
-AddressPage findPage(AddressPage root, Kata targetId){
-    if (root == NULL) {
-        return NULL;
-    }
-
-    if (isIdEqual(root->pageId, targetId)){
-        return root;
-    }
-
-    AddressPage found = findPage(root->firstChild, targetId);
-    if (found != NULL){
-        return found;
-    }
-
-    return findPage(root->nextSibling, targetId);
+AddressPage findPage(AddressPage root, Kata targetId) {
+    if (root == NULL) return NULL;
+    if (SamaId(&root->pageId, &targetId)) return root;
+    return CariDalamDaftar(root->firstChild, &targetId);
 }
 
-static int countForestPages(AddressPage root){
-    if (root == NULL){
-        return 0;
+int countPages(AddressPage root) {
+    AddressPage anak;
+    int total = 1;
+    if (root == NULL) return 0;
+    for (anak = root->firstChild; anak != NULL; anak = anak->nextSibling) {
+        total += countPages(anak);
     }
-    return 1 + countForestPages(root->firstChild) + countForestPages(root->nextSibling);
-}
-// harusnya udah bener, tapi masih perlu dites
-int countPages(AddressPage root){
-    if (root == NULL) {
-        return 0;
-    }
-
-    return 1 + countForestPages(root->firstChild);
-
+    return total;
 }
 
-// masih perlu dites
-int getDepth(AddressPage root){
-    if (root == NULL || root->firstChild == NULL){
-        return 0;
+int getDepth(AddressPage root) {
+    AddressPage anak;
+    int terdalam = 0;
+    if (root == NULL || root->firstChild == NULL) return 0;
+    for (anak = root->firstChild; anak != NULL; anak = anak->nextSibling) {
+        int d = getDepth(anak);
+        if (d > terdalam) terdalam = d;
     }
-
-    int maxChildDepth = 0;
-    AddressPage current = root->firstChild;
-
-    while (current != NULL){
-        int d = getDepth(current);
-        if (d > maxChildDepth) {
-            maxChildDepth = d;
-        }
-        current = current->nextSibling;
-    }
-
-    return 1 + maxChildDepth;
-}
-
-// masih perlu dites
-
-static void printForest(AddressPage node, int level){
-    if (node == NULL){
-        return;
-    }
-
-    printIndent(level);
-    printf("[%s] - %s\n", node->pageId.tab, node->title.tab);
-    printForest(node->firstChild, level + 1);
-    printForest(node->nextSibling, level);
-}
-
-void printTree(AddressPage node, int level){
-    if (node == NULL){
-        return;
-    }
-
-    printIndent(level);
-    printf("[%s] - %s\n", node->pageId.tab, node->title.tab);
-    printForest(node->firstChild, level + 1);
-}
-
-static int countForestBlocks(AddressPage node) {
-    if (node == NULL) {
-        return 0;
-    }
-    return JumlahBlok(&node->blocks) + countForestBlocks(node->firstChild) + countForestBlocks(node->nextSibling);
+    return 1 + terdalam;
 }
 
 int countBlocks(AddressPage target) {
-    if (target == NULL) {
-        return 0;
+    AddressPage anak;
+    int total;
+    if (target == NULL) return 0;
+    total = JumlahBlok(&target->blocks);
+    for (anak = target->firstChild; anak != NULL; anak = anak->nextSibling) {
+        total += countBlocks(anak);
     }
-    return JumlahBlok(&target->blocks) + countForestBlocks(target->firstChild);
+    return total;
 }
 
-static void deleteForest(AddressPage node){
-    if (node == NULL){
-        return;
+int countChecklists(AddressPage target) {
+    AddressPage anak;
+    int total;
+    if (target == NULL) return 0;
+    total = JumlahChecklist(&target->blocks);
+    for (anak = target->firstChild; anak != NULL; anak = anak->nextSibling) {
+        total += countChecklists(anak);
     }
-    deleteForest(node->firstChild);
-    deleteForest(node->nextSibling);
-    deallocatePage(node);
+    return total;
 }
 
-void deleteSubtree(AddressPage root){
-    if (root == NULL){
-        return;
+int countChecklistsDone(AddressPage target) {
+    AddressPage anak;
+    int total;
+    if (target == NULL) return 0;
+    total = JumlahChecklistSelesai(&target->blocks);
+    for (anak = target->firstChild; anak != NULL; anak = anak->nextSibling) {
+        total += countChecklistsDone(anak);
     }
-    deleteForest(root->firstChild);
+    return total;
+}
+
+void printTree(AddressPage root, int level) {
+    AddressPage anak;
+    if (root == NULL) return;
+    printIndent(level);
+    printf("[%s] %s\n", root->pageId.tab, root->title.tab);
+    for (anak = root->firstChild; anak != NULL; anak = anak->nextSibling) {
+        printTree(anak, level + 1);
+    }
+}
+
+void deleteSubtree(AddressPage root) {
+    AddressPage anak;
+    AddressPage berikut;
+    if (root == NULL) return;
+    anak = root->firstChild;
+    while (anak != NULL) {
+        berikut = anak->nextSibling;
+        deleteSubtree(anak);
+        anak = berikut;
+    }
     deallocatePage(root);
 }
-
-static int countForestChecklists(AddressPage node){
-    if (node == NULL){
-        return 0;
-    }
-    return JumlahChecklist(&node->blocks) + countForestChecklists(node->firstChild) + countForestChecklists(node->nextSibling);
-}
-
-int countChecklists(AddressPage target){
-    if (target == NULL){
-        return 0;
-    }
-    return JumlahChecklist(&target->blocks) + countForestChecklists(target->firstChild);
-}
-
-static int countForestChecklistsDone(AddressPage node){
-    if (node == NULL){
-        return 0;
-    }
-    return JumlahChecklistSelesai(&node->blocks) + countForestChecklistsDone(node->firstChild) + countForestChecklistsDone(node->nextSibling);
-}
-
-int countChecklistsDone(AddressPage target){
-    if (target == NULL){
-        return 0;
-    }
-    return JumlahChecklistSelesai(&target->blocks) + countForestChecklistsDone(target->firstChild);
-}
-
-
-
-

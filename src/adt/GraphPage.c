@@ -1,65 +1,90 @@
+#include <stdlib.h>
 #include "GraphPage.h"
 
-void createGraph(Graph *g)
-{
-    g->length_vertex=0;
+#define KAPASITAS_AWAL 16
+
+static bool PerbesarGraph(Graph *g) {
+    int kapasitasBaru = (g->capacity == 0) ? KAPASITAS_AWAL : g->capacity * 2;
+    Vertex *baru = (Vertex *) malloc(sizeof(Vertex) * kapasitasBaru);
+    int i;
+    if (baru == NULL) return false;
+    for (i = 0; i < g->length_vertex; i++) {
+        baru[i] = g->node[i];
+    }
+    free(g->node);
+    g->node = baru;
+    g->capacity = kapasitasBaru;
+    return true;
 }
 
-Vertex newVertex(Page p)
-{
+void createGraph(Graph *g) {
+    g->node = NULL;
+    g->length_vertex = 0;
+    g->capacity = 0;
+}
+
+void destroyGraph(Graph *g) {
+    int i;
+    for (i = 0; i < g->length_vertex; i++) {
+        deleteAllPage(&g->node[i].Edge);
+    }
+    free(g->node);
+    createGraph(g);
+}
+
+Vertex newVertex(int p) {
     Vertex v;
-    v.info=p;
+    v.info = p;
     createListPage(&v.Edge);
     return v;
 }
 
-void insertVertex(Graph *g, Page p)
-{
-    if(g->length_vertex<1000) {
-        g->node[g->length_vertex]=newVertex(p);
-        g->length_vertex++;
+bool insertVertex(Graph *g, int p) {
+    if (g->length_vertex >= g->capacity && !PerbesarGraph(g)) {
+        return false;
     }
-    else
-    {
-        deleteAllPage(&g->node[0].Edge);
-        for(int i=0;i<999;i++)
-        {
-            g->node[i]=g->node[i+1];
-        }
-        g->node[999]=newVertex(p);
+    g->node[g->length_vertex] = newVertex(p);
+    g->length_vertex++;
+    return true;
+}
+
+int SearchVertexIdx(const Graph *g, int p) {
+    int i;
+    for (i = 0; i < g->length_vertex; i++) {
+        if (g->node[i].info == p) return i;
+    }
+    return INVALID_IDX;
+}
+
+void deleteVertex(Graph *g, int p) {
+    int idx = SearchVertexIdx(g, p);
+    int i;
+    if (idx == INVALID_IDX) return;
+    deleteAllPage(&g->node[idx].Edge);
+    for (i = idx; i < g->length_vertex - 1; i++) {
+        g->node[i] = g->node[i + 1];
+    }
+    g->length_vertex--;
+    for (i = 0; i < g->length_vertex; i++) {
+        deleteAtPage(&g->node[i].Edge, p);
     }
 }
 
-int SearchVertexIdx(Graph g, Page p)
-{
-    int id=INVALID_IDX;
-    for(int i=0;i<g.length_vertex;i++)
-    {
-        if(g.node[i].info==p) 
-        {
-            id=i;
-            break;
-        }
-    }
-    return id;
+bool addEdge(Graph *g, int from, int to) {
+    int idFrom = SearchVertexIdx(g, from);
+    if (idFrom == INVALID_IDX || SearchVertexIdx(g, to) == INVALID_IDX) return false;
+    if (searchPage(g->node[idFrom].Edge, to) != NULL) return true;
+    return insertSortedPage(&g->node[idFrom].Edge, to);
 }
 
-void addEdge(Graph *g, Page from, Page to)
-{
-    int id1=SearchVertexIdx(*g,from);
-    int id2=SearchVertexIdx(*g,to);
-    if((id1!=INVALID_IDX) && (id2!=INVALID_IDX))
-    {
-        insertSortedPage(&g->node[id1].Edge,to);
+void deleteEdge(Graph *g, int from, int to) {
+    int idFrom = SearchVertexIdx(g, from);
+    if (idFrom != INVALID_IDX) {
+        deleteAtPage(&g->node[idFrom].Edge, to);
     }
 }
 
-void deleteEdge(Graph *g, Page from, Page to)
-{
-    int id1=SearchVertexIdx(*g,from);
-    int id2=SearchVertexIdx(*g,to);
-    if((id1!=INVALID_IDX) && (id2!=INVALID_IDX))
-    {
-        deleteAtPage(&g->node[id1].Edge,to);
-    }
+bool isEdge(const Graph *g, int from, int to) {
+    int idFrom = SearchVertexIdx(g, from);
+    return idFrom != INVALID_IDX && searchPage(g->node[idFrom].Edge, to) != NULL;
 }

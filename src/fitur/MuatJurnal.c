@@ -2,6 +2,8 @@
 #include <stdlib.h>
 #include <sys/stat.h>
 #include "jurnal.h"
+#include "tagfeat.h"
+#include "linkbacklink.h"
 #include "tag.h"
 #include "../io/mesin_csv.h"
 #include "../adt/kata.h"
@@ -22,14 +24,14 @@ typedef enum {
 
 // Tabel bantu selama pemuatan, dibebaskan di akhir MuatJurnal
 typedef struct {
-    AddressPage *byId;      // halaman menurut nomor ID, NULL kalau belum ada
-    int *induk;             // nomor parent tiap halaman (0 = P0)
-    int *urutan;            // nomor halaman menurut urutan di pages.csv
+    AddressPage *byId;// halaman menurut nomor ID, NULL kalau belum ada
+    int *induk; // nomor parent tiap halaman (0 = P0)
+    int *urutan;  // nomor halaman menurut urutan di pages.csv
     unsigned char *adaBlok; // blok menurut nomor ID sudah dipakai atau belum
-    int *posBlok;           // posisi blok menurut yang tertulis di blocks.csv
+    int *posBlok;  // posisi blok menurut yang tertulis di blocks.csv
     int nPage, nBlok, nTag; // counter dari workspace.csv
     int jumlahPage, jumlahBlok, jumlahTag;
-    bool terpasang;         // true kalau semua halaman sudah terpasang ke tree
+    bool terpasang;  // true kalau semua halaman sudah terpasang ke tree
 } Mem;
 
 static void Tutup(BacaCSV *b){
@@ -39,16 +41,18 @@ static void Tutup(BacaCSV *b){
     }
 }
 
-// membuka file dan memeriksa baris judul kolom
 static bool BukaCSV(BacaCSV *b, const char *folder, const char *nama, const char *const kolom[], int n, char *pesan, int pesanMax){
-    char path[512];
+    char path[Max_Path];
     Kata k;
     bool kutip;
     PemisahCSV pem;
     StatusCSV st;
     int i;
 
-    snprintf(path, sizeof(path), "%s/%s", folder, nama);
+    if (!GabungPath(path, Max_Path, folder, nama)) {
+        snprintf(pesan, pesanMax, "path folder terlalu panjang.");
+        return false;
+    }
     b->f = fopen(path, "r");
     if (b->f == NULL){
         snprintf(pesan, pesanMax, "file %s tidak ditemukan.", nama);
@@ -68,7 +72,6 @@ static bool BukaCSV(BacaCSV *b, const char *folder, const char *nama, const char
     return true;
 }
 
-// membaca satu baris data berisi tepat n field; baris kosong dilewati
 static StatusBaris BacaBaris(BacaCSV *b, int n, Kata isi[], bool kutip[]){
     int i;
     PemisahCSV pem;
@@ -254,10 +257,11 @@ static bool MuatPages(Jurnal *j, Mem *mem, const char *folder, char *pesan, int 
 
     for (i = 0; i < mem->jumlahPage; i++){
         id = mem->urutan[i];
-        insertVertex(&j->linkKeluar, id);
-        insertVertex(&j->linkMasuk, id);
-        insertLastMLPage(&j->pageTags, id);
-        TrieTambah(&j->trieHalaman, mem->byId[id]->title.tab, id);
+        if (!LinkTambahHalaman(j, id) || !TagTambahHalaman(j, id) ||
+            !TrieTambah(&j->trieHalaman, mem->byId[id]->title.tab, id)){
+            snprintf(pesan, pesanMax, "memori tidak cukup.");
+            goto selesai;
+        }
     }
     ok = true;
 
@@ -356,7 +360,7 @@ static bool MuatLink(Jurnal *j, Mem *mem, const char *folder, char *pesan, int p
     bool kutip[2];
     StatusBaris sb;
     bool ok = false;
-    int s, t, idx;
+    int s, t;
 
     if (!BukaCSV(&b, folder, "links.csv", kolom, 2, pesan, pesanMax)) return false;
 
@@ -373,13 +377,14 @@ static bool MuatLink(Jurnal *j, Mem *mem, const char *folder, char *pesan, int p
             snprintf(pesan, pesanMax, "halaman P%d tidak dapat menautkan dirinya sendiri.", s);
             goto selesai;
         }
-        idx = SearchVertexIdx(j->linkKeluar, s);
-        if (idx == INVALID_IDX || searchPage(j->linkKeluar.node[idx].Edge, t) != NULL){
+        if (isEdge(&j->linkKeluar, s, t)){
             snprintf(pesan, pesanMax, "link P%d ke P%d pada links.csv muncul lebih dari sekali.", s, t);
             goto selesai;
         }
-        addEdge(&j->linkKeluar, s, t);
-        addEdge(&j->linkMasuk, t, s);
+        if (!addEdge(&j->linkKeluar, s, t) || !addEdge(&j->linkMasuk, t, s)){
+            snprintf(pesan, pesanMax, "memori tidak cukup.");
+            goto selesai;
+        }
     }
     if (sb == BarisRusak){
         PesanRusak(pesan, pesanMax, "links.csv", &b);
@@ -436,8 +441,10 @@ static bool MuatTag(Jurnal *j, Mem *mem, const char *folder, char *pesan, int pe
         t.length = isi[1].length;
         for (i = 0; i < isi[1].length; i++) t.kata[i] = isi[1].tab[i];
         t.kata[t.length] = '\0';
-        insertLastMLTag(&j->tagPages, t);
-        TrieTambah(&j->trieTag, t.kata, t.id);
+        if (!insertLastMLTag(&j->tagPages, t) || !TrieTambah(&j->trieTag, t.kata, t.id)){
+            snprintf(pesan, pesanMax, "memori tidak cukup.");
+            goto selesai;
+        }
         mem->jumlahTag++;
     }
     if (sb == BarisRusak){
@@ -484,8 +491,10 @@ static bool MuatPageTag(Jurnal *j, Mem *mem, const char *folder, char *pesan, in
             snprintf(pesan, pesanMax, "halaman P%d tidak ditemukan di daftar tag.", pid);
             goto selesai;
         }
-        insertSortedPage(&nodeTag->child, pid);
-        insertSortedTag(&nodePage->child, nodeTag->info);
+        if (!insertSortedPage(&nodeTag->child, pid) || !insertSortedTag(&nodePage->child, nodeTag->info)){
+            snprintf(pesan, pesanMax, "memori tidak cukup.");
+            goto selesai;
+        }
     }
     if (sb == BarisRusak){
         PesanRusak(pesan, pesanMax, "page_tags.csv", &b);

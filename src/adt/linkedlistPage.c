@@ -1,157 +1,97 @@
+#include <stdlib.h>
 #include "linkedlistPage.h"
-#include <stdio.h>
 
-void createListPage(LinkedlistPage *l)
-{
+void createListPage(LinkedlistPage *l) {
     *l = NULL;
 }
-int lengthListPage(LinkedlistPage l)
-{
-    int length=0;
-    AddresslistPage p=l;
-    while(p!=NULL)
-    {
-        length++;
-        p=p->next;
+
+int lengthListPage(LinkedlistPage l) {
+    int n = 0;
+    while (l != NULL) {
+        n++;
+        l = l->next;
     }
-    return length;
-}
-AddresslistPage newNodePage(ElListPage x)
-{
-    AddresslistPage new= (AddresslistPage) malloc(sizeof(Nodepage));
-    if(new==NULL)
-    {
-        printf("Alokasi gagal!\n"); //idk if this is allowed
-        return NULL;
-    }
-    else
-    {
-        new->info=x;
-        new->next=NULL;
-        return new;
-    }
-}
-void insertSortedPage(LinkedlistPage *l, ElListPage x)
-{
-    AddresslistPage new=newNodePage(x);
-    if(new!=NULL)
-    {
-        AddresslistPage p, prec;
-        prec=NULL;
-        if(*l==NULL)
-        {
-            *l=new;
-        }
-        else
-        {
-            p=*l;
-            bool found=false;
-            while((p!=NULL) && (!found))
-            {
-                if(isBeforePage(x,p->info)) //Masih temp, perlu diganti
-                {
-                    found=true;
-                }
-                else
-                {
-                    prec=p;
-                    p=p->next;
-                }
-            }
-            if(found)
-            {
-                if(prec==NULL)
-                {
-                    new->next=p;
-                    *l=new;
-                }
-                else
-                {
-                    new->next=prec->next;
-                    prec->next=new;
-                }
-            }
-            else prec->next=new;
-        }
-    }
-}
-AddresslistPage searchPage(LinkedlistPage l, ElListPage x)
-{
-    AddresslistPage p=l;
-    bool found=false;
-    while((p!=NULL) && (!found))
-    {
-        if(p->info==x) found=true; //Perlu diubah
-        else p=p->next;
-    }
-    if(found) return p;
-    else return NULL;
-}
-void deleteLastPage(LinkedlistPage *l)
-{
-    AddresslistPage p=*l;
-    AddresslistPage prec=NULL;
-    if(p!=NULL)
-    {
-        while(p->next!=NULL)
-        {
-            prec=p;
-            p=p->next;
-        }
-        if(prec==NULL)
-        {
-            *l=NULL;
-            free(p);
-        }
-        else
-        {
-            prec->next=NULL;
-            free(p);
-        }
-    }
+    return n;
 }
 
-void deleteAtPage(LinkedlistPage *l, ElListPage x)
-{
-    AddresslistPage p=*l;
-    AddresslistPage prec=NULL;
-    AddresslistPage cari=searchPage(*l,x);
-    if(cari!=NULL)
-    {
-        while(p!=cari)
-        {
-            prec=p;
-            p=p->next;
-        }
-        if(prec==NULL)
-        {
-            *l=p->next;
-            free(p);
-        }
-        else
-        {
-            prec->next=p->next;
-            free(p);
-        }
+AddresslistPage newNodePage(int x) {
+    AddresslistPage p = (AddresslistPage) malloc(sizeof(Nodepage));
+    if (p != NULL) {
+        p->info = x;
+        p->next = NULL;
     }
+    return p;
 }
 
-void deleteAllPage(LinkedlistPage *l)
-{
-    AddresslistPage p=*l;
-    AddresslistPage temp;
-    while(p!=NULL)
-    {
-        temp=p;
-        p=p->next;
-        free(temp);
+bool insertSortedPage(LinkedlistPage *l, int x) {
+    AddresslistPage baru = newNodePage(x);
+    AddresslistPage prec = NULL;
+    AddresslistPage p = *l;
+    if (baru == NULL) return false;
+    while (p != NULL && !isBeforePage(x, p->info)) {
+        prec = p;
+        p = p->next;
     }
-    *l=NULL;
+    baru->next = p;
+    if (prec == NULL) {
+        *l = baru;
+    } else {
+        prec->next = baru;
+    }
+    return true;
 }
 
-bool isBeforePage(Page p1, Page p2) //Perlu diganti
-{
-    if(p1<p2) return true;
-    else return false;
+AddresslistPage searchPage(LinkedlistPage l, int x) {
+    while (l != NULL && l->info != x) {
+        l = l->next;
+    }
+    return l;
 }
 
+void deleteLastPage(LinkedlistPage *l) {
+    AddresslistPage prec = NULL;
+    AddresslistPage p = *l;
+    if (p == NULL) return;
+    while (p->next != NULL) {
+        prec = p;
+        p = p->next;
+    }
+    if (prec == NULL) {
+        *l = NULL;
+    } else {
+        prec->next = NULL;
+    }
+    free(p);
+}
+
+void deleteAtPage(LinkedlistPage *l, int x) {
+    AddresslistPage prec = NULL;
+    AddresslistPage p = *l;
+    while (p != NULL && p->info != x) {
+        prec = p;
+        p = p->next;
+    }
+    if (p == NULL) return;
+
+    if (prec == NULL) {
+        *l = p->next;
+    } else {
+        prec->next = p->next;
+    }
+    free(p);
+}
+
+void deleteAllPage(LinkedlistPage *l) {
+    AddresslistPage p = *l;
+    AddresslistPage next;
+    while (p != NULL) {
+        next = p->next;
+        free(p);
+        p = next;
+    }
+    *l = NULL;
+}
+
+bool isBeforePage(int p1, int p2) {
+    return p1 < p2;
+}
